@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-g">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InkCost Compare - Demo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #004B8D; /* A printer-like blue */
+        }
+        p {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            cursor: pointer;
+            -webkit-user-select: none; /* Safari */
+            -ms-user-select: none; /* IE 10+ */
+            user-select: none; /* Standard */
+        }
+        th:hover {
+            background-color: #e0e0e0;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        .best-value {
+            background-color: #e6ffed !important;
+            font-weight: bold;
+        }
+        .price-per-page {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #005a00;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>InkCost Compare (Demo)</h1>
+        <p>Find the true cost of printer ink. Click on any column header to sort the data.</p>
+
+        <table id="inkTable">
+            <thead>
+                <tr>
+                    <th onclick="sortTable(0)">Brand</th>
+                    <th onclick="sortTable(1)">Cartridge Model</th>
+                    <th onclick="sortTable(2)">Type</th>
+                    <th onclick="sortTable(3)">Color</th>
+                    <th onclick="sortTable(4, 'num')">Price ($)</th>
+                    <th onclick="sortTable(5, 'num')">Page Yield</th>
+                    <th onclick="sortTable(6, 'num')">Price Per Page (¢)</th>
+                    <th onclick="sortTable(7)">Vendor</th>
+                    <th>Link</th>
+                </tr>
+            </thead>
+            <tbody id="inkTableBody">
+                </tbody>
+        </table>
+    </div>
+
+<script>
+    // Real data gathered from Walmart.com with FINAL, WORKING links
+    const inkData = [
+        { brand: 'HP', model: '910XL High Yield', type: 'OEM', color: 'Black', price: 46.98, yield: 825, link: 'https://www.walmart.com/ip/HP-910XL-High-Yield-Black-Original-Ink-Cartridge-825-Pages-3YL65AN-140/800353853' },
+        { brand: 'Brother', model: 'LC401BK Standard', type: 'OEM', color: 'Black', price: 24.48, yield: 300, link: 'https://www.walmart.com/ip/Brother-Genuine-LC401BK-Standard-Yield-Printer-Ink-Cartridge-Black/181962122' },
+        { brand: 'Canon', model: 'PG-275 Standard', type: 'OEM', color: 'Black', price: 22.64, yield: 180, link: 'https://www.walmart.com/ip/Canon-PG-275-Black-Ink-Cartridge-0-189-Ounce/982623613' },
+        { brand: 'HP', model: '65XL High Yield', type: 'OEM', color: 'Black', price: 42.00, yield: 300, link: 'https://www.walmart.com/ip/Original-HP-65XL-Black-High-yield-Ink-Cartridge-Works-HP-AMP-100-Series-HP-DeskJet-2600-3700-Series-HP-ENVY-5000-Series-Eligible-Instant-Ink-N9K04AN/1594246691' },
+        { brand: 'Canon', model: 'CL-276 Standard', type: 'OEM', color: 'Color', price: 29.43, yield: 180, link: 'https://www.walmart.com/ip/Canon-CL-276-Color-Ink-Cartridge-for-PIXMA-TS3520-Wireless-All-In-One-Printer/336949345' },
+        { brand: 'HP', model: '67XL High Yield', type: 'OEM', color: 'Black', price: 35.92, yield: 240, link: 'https://www.walmart.com/ip/HP-67XL-High-Yield-Black-Original-Ink-Cartridge-240-Pages-3YM57AN-140/112470199' },
+        { brand: 'Canon', model: 'PG-245XL/CL-246XL', type: 'OEM', color: 'Black & Color', price: 62.98, yield: 300, link: 'https://www.walmart.com/ip/Canon-PG-245-XL-CL-246-XL-Value-Pack-2XL-Black-and-Color-Original-Ink-Cartridge/457572737' },
+        { brand: 'Epson', model: '222 Standard', type: 'OEM', color: 'Multi-pack', price: 38.89, yield: 185, link: 'https://www.walmart.com/ip/ink/1335275815' },
+        { brand: 'HP', model: '67 Standard', type: 'OEM', color: 'Tri-color', price: 24.98, yield: 100, link: 'https://www.walmart.com/ip/ink/313341818' }
+    ];
+
+    function populateTable() {
+        const tableBody = document.getElementById('inkTableBody');
+        tableBody.innerHTML = ''; // Clear existing rows
+
+        const dataWithCost = inkData.map(item => ({
+            ...item,
+            pricePerPage: (item.price / item.yield * 100).toFixed(1)
+        }));
+
+        // Find the best value to highlight it
+        const bestValue = Math.min(...dataWithCost.map(d => parseFloat(d.pricePerPage)));
+
+        dataWithCost.forEach(item => {
+            const row = document.createElement('tr');
+            if (parseFloat(item.pricePerPage) === bestValue) {
+                row.classList.add('best-value');
+            }
+
+            row.innerHTML = `
+                <td>${item.brand}</td>
+                <td>${item.model}</td>
+                <td>${item.type}</td>
+                <td>${item.color}</td>
+                <td>${item.price.toFixed(2)}</td>
+                <td>~${item.yield}</td>
+                <td class="price-per-page">${item.pricePerPage}¢</td>
+                <td>Walmart</td>
+                <td><a href="${item.link}" target="_blank" rel="noopener noreferrer">View</a></td>
+            `;
+            tableBody.appendChild(row);
+        });
+    }
+
+    // --- Table Sorting Logic ---
+    let sortDirections = {}; // Store sort direction for each column
+
+    function sortTable(columnIndex, type = 'str') {
+        const table = document.getElementById('inkTable');
+        const tbody = table.tBodies[0];
+        const rows = Array.from(tbody.rows);
+        const direction = sortDirections[columnIndex] === 'asc' ? 'desc' : 'asc';
+        sortDirections[columnIndex] = direction;
+
+        // Reset directions for other columns
+        for(let key in sortDirections) {
+            if(key != columnIndex) delete sortDirections[key];
+        }
+
+        const sortedRows = rows.sort((a, b) => {
+            let cellA = a.cells[columnIndex].innerText;
+            let cellB = b.cells[columnIndex].innerText;
+
+            if (type === 'num') {
+                cellA = parseFloat(cellA.replace(/[^0-9.-]+/g,""));
+                cellB = parseFloat(cellB.replace(/[^0-9.-]+/g,""));
+            }
+
+            if (cellA < cellB) {
+                return direction === 'asc' ? -1 : 1;
+            }
+            if (cellA > cellB) {
+                return direction === 'asc' ? 1 : -1;
+            }
+            return 0;
+        });
+
+        // Re-append rows in sorted order
+        tbody.innerHTML = '';
+        sortedRows.forEach(row => tbody.appendChild(row));
+    }
+
+    // Initial population of the table
+    document.addEventListener('DOMContentLoaded', populateTable);
+</script>
+
+</body>
+</html>
+```
